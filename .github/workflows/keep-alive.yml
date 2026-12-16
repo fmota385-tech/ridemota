@@ -1,0 +1,16 @@
+name: Bot keep-alive Ride Mota
+# Gratis: GitHub despierta el servidor cada 10 minutos, sin que tu computadora esté prendida.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping a Ride Mota
+        run: |
+          # Cambia esta dirección por la tuya si tu subdominio no es ridemota
+          URL="https://ridemota.onrender.com/health"
+          echo "Ping a $URL"
+          curl -fsS --max-time 90 "$URL" && echo "✅ Despierto" || (echo "❌ No responde"; exit 1)
