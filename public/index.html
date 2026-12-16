@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mota Transportación — Ride Mota</title>
+<meta name="theme-color" content="#0a1f44">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:#05070d;color:#fff}
+header{background:linear-gradient(135deg,#0a1f44,#123a7a 60%,#7a0d14);padding:18px;text-align:center}
+.logo{display:inline-flex;align-items:center;gap:12px;cursor:pointer;user-select:none}
+.m{width:54px;height:54px;border-radius:14px;background:#000;border:3px solid #d9232e;color:#fff;
+ display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900}
+h1{margin:0;font-size:26px;letter-spacing:1px}.sub{opacity:.85;font-size:14px}
+nav{display:flex;gap:10px;justify-content:center;padding:14px}
+button{background:#123a7a;color:#fff;border:2px solid #2f6fd0;border-radius:12px;padding:14px 22px;
+ font-size:17px;font-weight:700;cursor:pointer}button.red{background:#b30f1b;border-color:#ff4b57}
+button:active{transform:scale(.98)}main{max-width:640px;margin:auto;padding:16px}
+.card{background:#0d1526;border:1px solid #24365c;border-radius:16px;padding:18px;margin-bottom:16px}
+input,select{width:100%;padding:14px;margin:7px 0;border-radius:10px;border:1px solid #35507f;
+ background:#fff;color:#111;font-size:16px}label{font-size:14px;opacity:.9}
+.taxi{border:1px solid #35507f;border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}
+.taxi.sel{border-color:#ff4b57;background:#1a1030}.big{font-size:30px;font-weight:900}
+.hidden{display:none}.msg{white-space:pre-wrap;background:#081426;padding:12px;border-radius:10px}
+footer{text-align:center;opacity:.7;padding:20px;font-size:13px}
+.lang{position:absolute;top:14px;right:14px;padding:8px 12px;font-size:14px}
+</style></head><body>
+<header style="position:relative">
+<button class="lang" onclick="toggleLang()">ES / EN</button>
+<div class="logo" id="logo"><div class="m">M</div>
+<div style="text-align:left"><h1>MOTA TRANSPORTACIÓN</h1><div class="sub">Ride Mota · Manchester, NH</div></div></div>
+</header>
+<nav><button class="red" onclick="show('pedir')" data-i="order">Pedir</button>
+<button onclick="show('taxista')" data-i="driver">Taxista</button></nav>
+<main>
+<!-- CLIENTE -->
+<section id="pedir">
+ <div class="card"><h2 data-i="orderTitle">Pide tu taxi</h2>
+  <label data-i="name">Tu nombre</label><input id="c_name">
+  <label data-i="phone">Tu teléfono</label><input id="c_phone" inputmode="tel">
+  <label data-i="pickup">¿Dónde te recogemos?</label><input id="c_pickup" placeholder="1500 S Willow St, Manchester, NH">
+  <label data-i="stops">Paradas (opcional)</label><input id="c_stops">
+  <label data-i="dest">¿A dónde vas?</label><input id="c_dest" placeholder="Elm St, Manchester, NH">
+  <button onclick="calcRoute()" data-i="seePrice">Ver precio</button>
+  <div id="quote" class="msg hidden"></div>
+  <h3 data-i="avail">Taxis disponibles</h3><div id="taxis"></div>
+  <button class="red" style="width:100%" onclick="order()" data-i="orderBtn">Pedir taxi</button>
+  <div id="orderMsg" class="msg hidden"></div>
+  <div id="tipBox" class="hidden"><h3 data-i="tip">Propina al final del viaje</h3>
+   <button onclick="tip(2)">$2</button> <button onclick="tip(3)">$3</button>
+   <button onclick="tip(5)">$5</button> <button onclick="tip(10)">$10</button></div>
+ </div>
+</section>
+<!-- TAXISTA -->
+<section id="taxista" class="hidden">
+ <div class="card"><h2 data-i="driverLogin">Taxista: entra a tu cuenta</h2>
+  <input id="d_phone" placeholder="Teléfono / Phone">
+  <input id="d_pass" type="password" placeholder="Pon tu contraseña / Password">
+  <button onclick="driverLogin()" data-i="login">Entrar</button>
+  <div id="driverPanel" class="hidden">
+   <p id="driverHello"></p>
+   <button onclick="setAvailable(true)" data-i="availOn">Estoy disponible</button>
+   <button onclick="setAvailable(false)" data-i="availOff">No disponible</button>
+   <button onclick="startGps()" data-i="gps">Prender mi GPS</button>
+   <h3 data-i="myTrips">Viajes</h3><div id="driverTrips"></div>
+  </div><div id="driverMsg" class="msg hidden"></div>
+ </div>
+ <div class="card"><h2 data-i="register">¿Quieres manejar con nosotros? Regístrate</h2>
+  <input id="r_name" placeholder="Nombre completo / Full name">
+  <input id="r_phone" placeholder="Teléfono / Phone">
+  <input id="r_pass" type="password" placeholder="Crea tu contraseña / Create password">
+  <input id="r_vehicle" placeholder="Vehículo (ej. Toyota Camry 2020)">
+  <input id="r_plate" placeholder="Placa / Plate">
+  <label data-i="seats">Asientos</label><input id="r_seats" type="number" value="4">
+  <button class="red" onclick="driverRegister()" data-i="sendReg">Enviar registro</button>
+  <p data-i="bgNote">Todo taxista pasa background check y queda pendiente hasta ser aprobado.</p>
+  <div id="regMsg" class="msg hidden"></div>
+ </div>
+</section>
+<!-- DUEÑO OCULTO: tocar 5 veces la M -->
+<section id="owner" class="hidden">
+ <div class="card"><h2>Panel del dueño</h2>
+  <input id="o_user" placeholder="Usuario">
+  <input id="o_pass" type="password" placeholder="Pon tu contraseña">
+  <button onclick="ownerLogin()">Entrar</button>
+  <div id="ownerPanel" class="msg hidden"></div>
+ </div>
+</section>
+</main>
+<footer>Mota Transportación · Ride Mota</footer>
+<script>
+let lang='es', miles=0, price=0, selTaxi=null, tripId=null, driverToken='', gpsWatch=null;
+const T={es:{order:'Pedir',driver:'Taxista',orderTitle:'Pide tu taxi',name:'Tu nombre',phone:'Tu teléfono',
+pickup:'¿Dónde te recogemos?',stops:'Paradas (opcional)',dest:'¿A dónde vas?',seePrice:'Ver precio',
+avail:'Taxis disponibles',orderBtn:'Pedir taxi',tip:'Propina al final del viaje',
+driverLogin:'Taxista: entra a tu cuenta',login:'Entrar',availOn:'Estoy disponible',availOff:'No disponible',
+gps:'Prender mi GPS',myTrips:'Viajes',register:'¿Quieres manejar con nosotros? Regístrate',seats:'Asientos',
+sendReg:'Enviar registro',bgNote:'Todo taxista pasa background check y queda pendiente hasta ser aprobado.'},
+en:{order:'Order',driver:'Driver',orderTitle:'Order your taxi',name:'Your name',phone:'Your phone',
+pickup:'Pickup address',stops:'Stops (optional)',dest:'Destination',seePrice:'See price',
+avail:'Available taxis',orderBtn:'Order taxi',tip:'Tip at the end of the trip',
+driverLogin:'Driver: sign in',login:'Sign in',availOn:'I am available',availOff:'Not available',
+gps:'Turn on my GPS',myTrips:'Trips',register:'Want to drive with us? Register',seats:'Seats',
+sendReg:'Send registration',bgNote:'Every driver passes a background check and stays pending until approved.'}};
+function toggleLang(){lang=lang==='es'?'en':'es';
+ document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T[lang][e.dataset.i]);}
+function show(id){['pedir','taxista','owner'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));}
+let taps=0,tapTimer;document.getElementById('logo').onclick=()=>{taps++;
+ clearTimeout(tapTimer);tapTimer=setTimeout(()=>taps=0,2000);
+ if(taps>=5){taps=0;show('owner');}};
+async function api(path,method='GET',data,token){const r=await fetch(path,{method,
+ headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
+ body:data?JSON.stringify(data):undefined});return r.json();}
+async function loadTaxis(){const r=await api('/api/taxis');const box=document.getElementById('taxis');
+ box.innerHTML=r.taxis.length?'':(lang==='es'?'No hay taxis disponibles ahora. Puedes pedir y te asignamos uno.':'No taxis available now. You can still order.');
+ r.taxis.forEach(t=>{const d=document.createElement('div');d.className='taxi';
+  d.textContent='🚕 '+t.vehicle+' · '+t.seats+' asientos'+(t.lat?' · GPS en vivo':'');
+  d.onclick=()=>{selTaxi=t.id;document.querySelectorAll('.taxi').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');};
+  box.appendChild(d);});}
+async function geocode(q){const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));
+ const j=await r.json();return j[0]?[j[0].lon,j[0].lat]:null;}
+async function calcRoute(){const q=document.getElementById('quote');q.classList.remove('hidden');
+ q.textContent=lang==='es'?'Calculando ruta real…':'Calculating real route…';
+ try{const a=await geocode(c_pickup.value),b=await geocode(c_dest.value);
+  if(!a||!b)throw 0;
+  const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${a};${b}?overview=false`);
+  const j=await r.json();miles=j.routes[0].distance/1609.34;
+ }catch(e){miles=Number(prompt(lang==='es'?'No pude calcular la ruta. ¿Cuántas millas son más o menos?':'Could not calculate. Approx miles?'))||0;}
+ const res=await api('/api/quote','POST',{miles});price=res.price;
+ q.innerHTML=(lang==='es'?'Distancia: ':'Distance: ')+miles.toFixed(2)+' mi<br><span class="big">$'+price.toFixed(2)+'</span>';}
+async function order(){if(!miles)await calcRoute();
+ const r=await api('/api/order','POST',{client_name:c_name.value,client_phone:c_phone.value,
+  pickup:c_pickup.value,stops:c_stops.value,destination:c_dest.value,driver_id:selTaxi,miles});
+ const m=document.getElementById('orderMsg');m.classList.remove('hidden');
+ if(r.error){m.textContent=r.error;return;}tripId=r.trip_id;
+ m.textContent=(lang==='es'?'✅ Orden recibida. Tu taxi va en camino. Precio: $':'✅ Order received. Price: $')+r.price.toFixed(2);
+ pollTrip();}
+async function pollTrip(){if(!tripId)return;const r=await api('/api/trip?id='+tripId);
+ if(r.trip&&r.trip.status==='completado'){document.getElementById('tipBox').classList.remove('hidden');
+  document.getElementById('orderMsg').textContent=(lang==='es'?'Viaje completado. Total: $':'Trip completed. Total: $')+r.trip.price.toFixed(2);return;}
+ setTimeout(pollTrip,5000);}
+async function tip(amount){const r=await api('/api/tip','POST',{trip_id:tripId,tip:amount});
+ alert((lang==='es'?'Gracias. Total con propina: $':'Thanks. Total with tip: $')+(r.total||0).toFixed(2));}
+async function driverRegister(){const r=await api('/api/driver/register','POST',
+ {name:r_name.value,phone:r_phone.value,pass:r_pass.value,vehicle:r_vehicle.value,plate:r_plate.value,seats:r_seats.value});
+ const m=document.getElementById('regMsg');m.classList.remove('hidden');m.textContent=r.message||r.error;}
+async function driverLogin(){const r=await api('/api/driver/login','POST',{phone:d_phone.value,pass:d_pass.value});
+ const m=document.getElementById('driverMsg');m.classList.remove('hidden');
+ if(r.error){m.textContent=r.error;return;}driverToken=r.token;
+ document.getElementById('driverPanel').classList.remove('hidden');
+ driverHello.textContent='Hola, '+r.driver.name+' · '+r.driver.vehicle;loadDriverTrips();startGps();}
+async function setAvailable(v){await api('/api/driver/available','POST',{available:v},driverToken);loadTaxis();}
+function startGps(){if(!navigator.geolocation||!driverToken)return;
+ if(gpsWatch)navigator.geolocation.clearWatch(gpsWatch);
+ gpsWatch=navigator.geolocation.watchPosition(p=>{
+  api('/api/driver/gps','POST',{lat:p.coords.latitude,lng:p.coords.longitude},driverToken);},
+  ()=>{},{enableHighAccuracy:true});}
+async function loadDriverTrips(){const r=await api('/api/driver/trips','GET',null,driverToken);
+ const box=document.getElementById('driverTrips');box.innerHTML='';
+ (r.trips||[]).forEach(t=>{const d=document.createElement('div');d.className='taxi';
+  d.innerHTML=`#${t.id} ${t.pickup} → ${t.destination}<br>$${t.price.toFixed(2)} · ${t.status}<br>`;
+  ['aceptado','en_camino','llego','a_bordo','completado'].forEach(s=>{const b=document.createElement('button');
+   b.textContent=s;b.style.padding='8px';b.style.margin='3px';
+   b.onclick=async()=>{await api('/api/driver/trip-status','POST',{trip_id:t.id,status:s},driverToken);loadDriverTrips();};
+   d.appendChild(b);});box.appendChild(d);});}
+async function ownerLogin(){const r=await api('/api/owner/login','POST',{user:o_user.value,pass:o_pass.value});
+ const p=document.getElementById('ownerPanel');p.classList.remove('hidden');
+ if(r.error){p.textContent=r.error;return;}
+ const panel=await api('/api/owner/panel','GET',null,r.token);
+ p.textContent='Total de hoy: $'+Number(panel.today_total).toFixed(2)+'\n\nTAXISTAS:\n'+
+  panel.drivers.map(d=>`#${d.id} ${d.name} ${d.phone} ${d.vehicle} ${d.approved?'APROBADO':'PENDIENTE'} ${d.available?'disponible':''}`).join('\n')+
+  '\n\nVIAJES:\n'+panel.trips.map(t=>`#${t.id} ${t.client_name} ${t.pickup} → ${t.destination} $${t.price} ${t.status}`).join('\n')+
+  '\n\nPara aprobar un taxista, usa el botón de abajo con su número.';
+ const id=prompt('Número del taxista a aprobar (deja vacío para no aprobar ninguno):');
+ if(id){await api('/api/owner/approve','POST',{driver_id:Number(id),approved:true},r.token);alert('Taxista aprobado');}}
+loadTaxis();setInterval(loadTaxis,15000);
+</script></body></html>
