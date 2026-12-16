@@ -1,0 +1,1 @@
+{"description":"Mota Transportación / Ride Mota - aplicación de taxis","engines":{"node":">=22"},"main":"server.js","name":"ride-mota","scripts":{"start":"node server.js"},"version":"1.0.0"}
